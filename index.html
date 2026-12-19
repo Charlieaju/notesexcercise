@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoldenEar - 골든이어 청음 훈련</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap');
+
+    :root {
+      --bg-cream: #FFFBF2;
+      --bg-surface: #FFFFFF;
+      --gold: #F59E0B;
+      --gold-dark: #D97706;
+      --gold-light: #FEF3C7;
+      --emerald: #10B981;
+      --emerald-dark: #059669;
+      --coral: #EF4444;
+      --coral-dark: #DC2626;
+      --sky: #3B82F6;
+      --sky-dark: #2563EB;
+      --text-main: #2D261E;
+      --text-muted: #786D5F;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Tactile 3D Button Style */
+    .btn-3d {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      border-bottom-width: 1px !important;
+      margin-bottom: 3px;
+    }
+    .btn-3d:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Piano Keyboard Styles */
+    .piano-container {
+      position: relative;
+      display: flex;
+      user-select: none;
+      touch-action: manipulation;
+      background: #2D261E;
+      padding: 6px 6px 8px;
+      border-radius: 16px;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.35), 0 6px 0 #1A1611;
+    }
+    .piano-white {
+      flex: 1;
+      height: 152px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F7F4EE 100%);
+      border: 1px solid #D6CFC2;
+      border-bottom: 5px solid #D6CFC2;
+      border-radius: 0 0 10px 10px;
+      margin: 0 2px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.06s ease;
+      z-index: 1;
+    }
+    .piano-white:first-child { border-radius: 6px 0 10px 10px; }
+    .piano-white:last-child { border-radius: 0 6px 10px 10px; }
+    .piano-white.active,
+    .piano-white:active {
+      background: linear-gradient(180deg, #FEF3C7 0%, #FDE68A 100%);
+      border-bottom-width: 2px;
+      transform: translateY(3px);
+    }
+    .piano-white.selected {
+      background: linear-gradient(180deg, #DBEAFE 0%, #93C5FD 100%);
+      border-color: #3B82F6;
+      border-bottom-color: #2563EB;
+    }
+    .piano-white.correct {
+      background: linear-gradient(180deg, #D1FAE5 0%, #6EE7B7 100%);
+      border-color: #10B981;
+      border-bottom-color: #059669;
+    }
+    .piano-white.wrong {
+      background: linear-gradient(180deg, #FEE2E2 0%, #FCA5A5 100%);
+      border-color: #EF4444;
+      border-bottom-color: #DC2626;
+    }
+
+    .piano-black {
+      position: absolute;
+      top: 6px;
+      width: 7.4%;
+      height: 92px;
+      background: linear-gradient(180deg, #433B33 0%, #1E1A15 100%);
+      border: 1px solid #0F0D0A;
+      border-bottom: 5px solid #0F0D0A;
+      border-radius: 0 0 7px 7px;
+      z-index: 2;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 6px;
+      color: #D6CFC2;
+      font-size: 9px;
+      font-weight: 700;
+      transition: all 0.06s ease;
+    }
+    .piano-black.active,
+    .piano-black:active {
+      background: linear-gradient(180deg, #B45309 0%, #78350F 100%);
+      border-bottom-width: 2px;
+      transform: translateY(3px);
+    }
+    .piano-black.selected {
+      background: linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%);
+      border-color: #1E40AF;
+    }
+    .piano-black.correct {
+      background: linear-gradient(180deg, #10B981 0%, #047857 100%);
+    }
+    .piano-black.wrong {
+      background: linear-gradient(180deg, #EF4444 0%, #B91C1C 100%);
+    }
+
+    @media (max-width: 480px) {
+      .piano-white { height: 130px; padding-bottom: 8px; }
+      .piano-black { height: 78px; }
+    }
+
+    /* Animated Equalizer Bars */
+    .eq-bar {
+      width: 5px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      height: 10px;
+      transition: height 0.15s ease;
+    }
+    .playing .eq-bar {
+      animation: eqBounce 0.65s ease-in-out infinite alternate;
+    }
+    .playing .eq-bar:nth-child(1) { animation-delay: 0s; }
+    .playing .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+    .playing .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+    .playing .eq-bar:nth-child(4) { animation-delay: 0.1s; }
+    .playing .eq-bar:nth-child(5) { animation-delay: 0.25s; }
+
+    @keyframes eqBounce {
+      0% { height: 8px; }
+      100% { height: 28px; }
+    }
+
+    /* Slide-up Feedback Sheet */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in {
+      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Node Pulse for current stage */
+    @keyframes softPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+    }
+    .node-current {
+      animation: softPulse 2.2s infinite;
+    }
+
+    /* Hide scrollbar cleanly */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="pb-24 md:pb-10">
+
+  <!-- TOP HEADER BAR -->
+  <header class="sticky top-0 z-30 bg-[#FFFBF2]/95 backdrop-blur border-b border-amber-200/70">
+    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <button id="brandBtn" class="flex items-center gap-2 text-left focus:outline-none">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 border-b-[3px] border-amber-600 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="ear" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="font-black text-base leading-none tracking-tight text-amber-950">GoldenEar</div>
+          <div class="text-[10px] font-bold text-amber-700/80 tracking-wide mt-0.5">골든이어 청음</div>
+        </div>
+      </button>
+
+      <!-- Desktop Nav Pills -->
+      <nav class="hidden md:flex items-center gap-1 bg-amber-100/70 p-1 rounded-2xl">
+        <button data-tab="learn" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">학습</button>
+        <button data-tab="test" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">황금귀 테스트</button>
+        <button data-tab="practice" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">자유 연습</button>
+        <button data-tab="stats" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">성장 분석</button>
+      </nav>
+
+      <!-- Gamified Status Pills -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div title="연속 학습 일수" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-100/90 text-orange-700 text-xs font-extrabold border border-orange-200">
+          <span>🔥</span><span id="headerStreak">0</span>
+        </div>
+        <div title="누적 EXP" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100/90 text-amber-800 text-xs font-extrabold border border-amber-200">
+          <span>⭐</span><span id="headerExp">0</span>
+        </div>
+        <button id="soundToggleBtn" title="음원 출력 켜기/끄기" class="w-8 h-8 rounded-full bg-white border border-amber-200 flex items-center justify-center text-amber-800 hover:bg-amber-50 transition">
+          <i id="soundIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-3xl mx-auto px-4 pt-5">
+
+    <!-- ==================== TAB 1: LEARN (CURRICULUM) ==================== -->
+    <section id="tab-learn" class="tab-view space-y-5">
+      <!-- Top Welcome / Quick Status Card -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-amber-200/80 border-b-[5px] border-b-amber-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div id="tierBadgeCircle" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 border-b-4 border-amber-600 flex items-center justify-center text-2xl shrink-0 shadow-sm">
+            🎧
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="userTierBadge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black">브론즈</span>
+              <span id="labelModePill" class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[11px] font-bold">도레미 표기</span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-black text-stone-800 mt-1">오늘의 청음 훈련을 시작해요</h1>
+            <p class="text-xs text-stone-500 font-medium mt-0.5" id="dailyGoalText">7개 기본 음부터 음정, 화음, 멜로디까지 단계별로 귀를 깨워보세요.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="toggleNotationBtn" class="btn-3d px-3 py-2 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-extrabold border-b-[3px] border-stone-300 whitespace-nowrap">
+            C/D/E 전환
+          </button>
+          <button id="quickStartBtn" class="btn-3d px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs sm:text-sm font-black border-b-4 border-amber-600 flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+            이어서 하기
+          </button>
+        </div>
+      </div>
+
+      <!-- Mini Golden Ear Test Promo (shown when not yet taken) -->
+      <div id="diagnosticBanner" class="bg-gradient-to-r from-indigo-500 to-sky-500 rounded-3xl p-4 sm:p-5 text-white border-b-[5px] border-indigo-700 flex items-center justify-between gap-3 shadow-sm">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-bold">
+            ✨ 초기 실력 진단
+          </div>
+          <div class="font-black text-base sm:text-lg">내 귀의 레벨은? 황금귀 테스트</div>
+          <p class="text-xs text-indigo-100 font-medium">7문제로 현재 음감 티어를 확인하고 알맞은 단계를 바로 열어보세요.</p>
+        </div>
+        <button id="bannerDiagnosticBtn" class="btn-3d px-4 py-2.5 rounded-2xl bg-white text-indigo-700 font-black text-xs sm:text-sm border-b-4 border-indigo-200 shrink-0 hover:bg-indigo-50">
+          진단하기
+        </button>
+      </div>
+
+      <!-- Curriculum Path Container -->
+      <div id="curriculumContainer" class="space-y-6 pb-4"></div>
+    </section>
+
+    <!-- ==================== TAB 2: GOLDEN EAR DIAGNOSTIC TEST ==================== -->
+    <section id="tab-test" class="tab-view hidden space-y-5">
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-indigo-100 border-b-[5px] border-b-indigo-200 text-center space-y-4">
+        <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-400 border-b-[5px] border-amber-600 flex items-center justify-center text-4xl shadow-md">
+          👑
+        </div>
+        <div>
+          <h2 class="text-2xl font-black text-stone-800">황금귀 테스트</h2>
+          <p class="text-sm text-stone-500 mt-1 max-w-md mx-auto leading-relaxed">
+            높낮이 구별, 단음 청음, 음정, 화음, 3음 멜로디까지 총 <strong>7문제</strong>로 현재 청음 실력을 진단합니다.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 max-w-md mx-auto pt-2">
+          <div class="bg-amber-50 rounded-2xl p-3 border border-amber-200/80">
+            <div class="text-lg">🎵</div>
+            <div class="text-[11px] font-bold text-stone-500 mt-1">문항 수</div>
+            <div class="text-sm font-black text-stone-800">7문제</div>
+          </div>
+          <div class="bg-sky-50 rounded-2xl p-3 border border-sky-200/80">
+            <div class="text-lg">⏱️</div>
+            <div class="text-[11px] font-bold text-stone-500 mt-1">소요 시간</div>
+            <div class="text-sm font-black text-stone-800">약 2분</div>
+          </div>
+          <div class="bg-emerald-50 rounded-2xl p-3 border border-emerald-200/80">
+            <div class="text-lg">🏅</div>
+            <div class="text-[11px] font-bold text-stone-500 mt-1">보상</div>
+            <div class="text-sm font-black text-stone-800">티어 배정</div>
+          </div>
+        </div>
+
+        <div id="lastDiagnosticResult" class="hidden max-w-md mx-auto bg-stone-50 rounded-2xl p-4 border border-stone-200 text-left"></div>
+
+        <div class="pt-2">
+          <button id="startDiagnosticBtn" class="btn-3d w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-base border-b-4 border-indigo-700 inline-flex items-center justify-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            황금귀 테스트 시작하기
+          </button>
+        </div>
+      </div>
+
+      <!-- Tier Guide -->
+      <div class="bg-white rounded-3xl p-5 border-2 border-amber-100 border-b-[4px] border-b-amber-200/80 space-y-3">
+        <h3 class="text-sm font-black text-stone-700 flex items-center gap-1.5">
+          <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+          티어 등급 안내
+        </h3>
+        <div id="tierGuideGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: FREE PRACTICE & PIANO ==================== -->
+    <section id="tab-practice" class="tab-view hidden space-y-5">
+      <div class="bg-white rounded-3xl p-5 border-2 border-amber-200/80 border-b-[5px] border-b-amber-300/80 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-black text-stone-800">자유 연습 & 건반</h2>
+            <p class="text-xs text-stone-500 font-medium mt-0.5">원하는 유형을 골라 무제한으로 반복 훈련하거나 건반을 눌러 음감을 익혀보세요.</p>
+          </div>
+          <button id="practiceRefABtn" class="btn-3d px-3 py-2 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 border-b-[3px] border-b-sky-300 text-xs font-extrabold flex items-center gap-1.5">
+            <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+            기준음 A4 (440Hz)
+          </button>
+        </div>
+
+        <!-- Drill Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button data-drill="note" class="drill-btn btn-3d p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 border-b-4 border-b-amber-300 text-left space-y-1">
+            <div class="text-2xl">🎹</div>
+            <div class="text-sm font-black text-amber-950">단음 훈련</div>
+            <div class="text-[11px] font-medium text-amber-800/80">7개 기본 음</div>
+          </button>
+          <button data-drill="interval" class="drill-btn btn-3d p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 border-b-4 border-b-sky-300 text-left space-y-1">
+            <div class="text-2xl">📏</div>
+            <div class="text-sm font-black text-sky-950">음정 훈련</div>
+            <div class="text-[11px] font-medium text-sky-800/80">장/단/완전 음정</div>
+          </button>
+          <button data-drill="chord" class="drill-btn btn-3d p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 border-b-4 border-b-emerald-300 text-left space-y-1">
+            <div class="text-2xl">🎼</div>
+            <div class="text-sm font-black text-emerald-950">화음 훈련</div>
+            <div class="text-[11px] font-medium text-emerald-800/80">장·단·감·증 3화음</div>
+          </button>
+          <button data-drill="melody" class="drill-btn btn-3d p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100 border-2 border-purple-200 border-b-4 border-b-purple-300 text-left space-y-1">
+            <div class="text-2xl">🎶</div>
+            <div class="text-sm font-black text-purple-950">멜로디 건반</div>
+            <div class="text-[11px] font-medium text-purple-800/80">3음 받아적기</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Free Play Interactive Piano -->
+      <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 border-b-[5px] border-b-stone-300 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-black text-stone-800">프리 플레이 피아노</span>
+            <span id="freePianoNoteDisplay" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-black min-w-[68px] text-center">음 눌러보기</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select id="timbreSelect" class="text-xs font-bold bg-stone-100 text-stone-700 px-2.5 py-1.5 rounded-xl border border-stone-200 focus:outline-none">
+              <option value="piano">따뜻한 피아노</option>
+              <option value="epiano">일렉 피아노</option>
+              <option value="bell">벨/실로폰</option>
+              <option value="sine">순음(Sine)</option>
+            </select>
+            <button id="playScaleBtn" class="btn-3d px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black border-b-[3px] border-amber-600">
+              스케일 듣기
+            </button>
+          </div>
+        </div>
+
+        <div id="freePianoContainer" class="pt-1"></div>
+
+        <!-- Chord Quick Audition Row -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2">
+          <span class="text-[11px] font-extrabold text-stone-400 shrink-0">화음 듣기:</span>
+          <button data-chord-preview="C" class="chord-preview-btn px-3 py-1 rounded-xl bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-bold shrink-0">C (장)</button>
+          <button data-chord-preview="Cm" class="chord-preview-btn px-3 py-1 rounded-xl bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-bold shrink-0">Cm (단)</button>
+          <button data-chord-preview="F" class="chord-preview-btn px-3 py-1 rounded-xl bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-bold shrink-0">F (IV)</button>
+          <button data-chord-preview="G" class="chord-preview-btn px-3 py-1 rounded-xl bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-bold shrink-0">G (V)</button>
+          <button data-chord-preview="Am" class="chord-preview-btn px-3 py-1 rounded-xl bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-bold shrink-0">Am (vi)</button>
+          <button data-chord-preview="Cdim" class="chord-preview-btn px-3 py-1 rounded-xl bg-stone-100 hover:bg-amber-100 text-stone-700 text-xs font-bold shrink-0">Cdim (감)</button>
+        </div>
+        <p class="text-[11px] text-stone-400 font-medium">키보드 단축키: <kbd class="px-1.5 py-0.5 bg-stone-100 rounded border border-stone-200 font-mono">A S D F G H J K</kbd> 로 도~높은 도를 연주할 수 있어요.</p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: STATS & ANALYSIS ==================== -->
+    <section id="tab-stats" class="tab-view hidden space-y-5">
+      <!-- Top Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-3xl p-4 border-2 border-amber-100 border-b-4 border-b-amber-200">
+          <div class="text-xs font-bold text-stone-400">현재 티어</div>
+          <div id="statsTierText" class="text-lg font-black text-amber-600 mt-1">브론즈</div>
+        </div>
+        <div class="bg-white rounded-3xl p-4 border-2 border-emerald-100 border-b-4 border-b-emerald-200">
+          <div class="text-xs font-bold text-stone-400">전체 정답률</div>
+          <div id="statsAccuracyText" class="text-lg font-black text-emerald-600 mt-1">0%</div>
+        </div>
+        <div class="bg-white rounded-3xl p-4 border-2 border-sky-100 border-b-4 border-b-sky-200">
+          <div class="text-xs font-bold text-stone-400">풀이한 문제</div>
+          <div id="statsTotalText" class="text-lg font-black text-sky-600 mt-1">0개</div>
+        </div>
+        <div class="bg-white rounded-3xl p-4 border-2 border-orange-100 border-b-4 border-b-orange-200">
+          <div class="text-xs font-bold text-stone-400">완료한 단계</div>
+          <div id="statsCompletedText" class="text-lg font-black text-orange-600 mt-1">0 / 12</div>
+        </div>
+      </div>
+
+      <!-- Tier Progress Bar -->
+      <div class="bg-white rounded-3xl p-5 border-2 border-amber-200/80 border-b-4 border-b-amber-300/80 space-y-2.5">
+        <div class="flex items-center justify-between text-xs font-extrabold">
+          <span id="tierProgressLeft" class="text-stone-700">다음 티어까지</span>
+          <span id="tierProgressRight" class="text-amber-600">0 / 150 EXP</span>
+        </div>
+        <div class="h-4 bg-stone-100 rounded-full overflow-hidden p-0.5">
+          <div id="tierProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-400 transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Accuracy Breakdown by Category -->
+      <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 border-b-4 border-b-stone-300 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-stone-800">유형별 청음 정확도</h3>
+          <button id="reviewWeakBtn" class="btn-3d px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 border-b-[3px] border-b-rose-300 text-xs font-black">
+            취약 영역 복습
+          </button>
+        </div>
+        <div id="categoryStatsList" class="space-y-3"></div>
+      </div>
+
+      <!-- Note-by-Note Mastery -->
+      <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 border-b-4 border-b-stone-300 space-y-3">
+        <h3 class="text-sm font-black text-stone-800">기본 7음 숙련도</h3>
+        <div id="noteMasteryGrid" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+      </div>
+
+      <!-- Reset Progress -->
+      <div class="flex justify-end">
+        <button id="resetProgressBtn" class="text-xs font-bold text-stone-400 hover:text-rose-500 transition px-2 py-1">
+          학습 기록 초기화
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FULLSCREEN QUIZ OVERLAY ==================== -->
+  <div id="quizOverlay" class="fixed inset-0 z-50 bg-[#FFFBF2] hidden flex-col">
+    <!-- Quiz Header -->
+    <div class="max-w-2xl w-full mx-auto px-4 pt-4 pb-3 flex items-center gap-3">
+      <button id="quizCloseBtn" class="w-9 h-9 rounded-full hover:bg-stone-200/70 flex items-center justify-center text-stone-500 transition shrink-0">
+        <i data-lucide="x" class="w-6 h-6"></i>
+      </button>
+      <div class="flex-1 h-3.5 bg-stone-200/80 rounded-full overflow-hidden">
+        <div id="quizProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div class="text-xs font-black text-stone-600 shrink-0 min-w-[38px] text-right" id="quizCountText">1/6</div>
+      <div class="flex items-center gap-1 text-rose-500 font-black text-sm shrink-0">
+        <span>❤️</span><span id="quizHeartsText">5</span>
+      </div>
+    </div>
+
+    <!-- Quiz Body -->
+    <div class="flex-1 overflow-y-auto px-4 pb-36">
+      <div class="max-w-2xl mx-auto space-y-5 pt-2">
+        <!-- Question Badge & Title -->
+        <div class="text-center space-y-1">
+          <div id="quizTypeBadge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black">단음 청음</div>
+          <h2 id="quizPromptText" class="text-xl sm:text-2xl font-black text-stone-800">들리는 음을 선택하세요</h2>
+          <p id="quizSubPrompt" class="text-xs text-stone-500 font-medium"></p>
+        </div>
+
+        <!-- Audio Playback Card -->
+        <div class="bg-white rounded-3xl p-5 border-2 border-amber-200/80 border-b-[5px] border-b-amber-300/80 flex flex-col items-center gap-4">
+          <div class="flex items-center justify-center gap-3 flex-wrap">
+            <button id="quizPlayBtn" class="btn-3d px-6 py-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-sm sm:text-base border-b-[5px] border-sky-700 flex items-center gap-3 shadow-sm min-w-[170px] justify-center">
+              <div id="quizEqWave" class="flex items-center gap-1 h-7">
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+              </div>
+              <span>다시 듣기</span>
+            </button>
+
+            <button id="quizRefBtn" class="btn-3d px-4 py-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-extrabold text-xs sm:text-sm border-2 border-amber-200 border-b-4 border-b-amber-300 flex items-center gap-1.5">
+              <i data-lucide="music" class="w-4 h-4"></i>
+              기준음 '도'
+            </button>
+
+            <button id="quizSlowBtn" class="hidden btn-3d px-4 py-3.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-extrabold text-xs sm:text-sm border-b-4 border-stone-300 flex items-center gap-1.5">
+              <i data-lucide="snail" class="w-4 h-4"></i>
+              천천히
+            </button>
+          </div>
+          <div class="text-[11px] font-bold text-stone-400">스페이스바(Space)를 누르면 다시 들을 수 있어요</div>
+        </div>
+
+        <!-- Answer Area (Choice Grid OR Piano Input) -->
+        <div id="quizAnswerArea" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Action / Feedback Bar -->
+    <div id="quizBottomBar" class="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-stone-200 px-4 py-4 z-50">
+      <div class="max-w-2xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div id="quizFeedbackContent" class="flex items-center gap-3 hidden">
+          <div id="quizFeedbackIcon" class="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl shrink-0"></div>
+          <div>
+            <div id="quizFeedbackTitle" class="font-black text-base"></div>
+            <div id="quizFeedbackDesc" class="text-xs font-medium mt-0.5"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 ml-auto w-full sm:w-auto">
+          <button id="quizHearAnswerBtn" class="hidden btn-3d flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-white text-rose-600 border-2 border-rose-200 border-b-4 border-b-rose-300 font-black text-xs sm:text-sm">
+            정답 듣기
+          </button>
+          <button id="quizCheckBtn" disabled class="btn-3d flex-1 sm:flex-none px-8 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-sm border-b-4 border-amber-600">
+            정답 확인
+          </button>
+          <button id="quizNextBtn" class="hidden btn-3d flex-1 sm:flex-none px-8 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm border-b-4 border-emerald-700">
+            계속하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LESSON COMPLETE MODAL ==================== -->
+  <div id="resultModal" class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 border-b-[6px] border-amber-200 text-center space-y-5 animate-pop-in">
+      <div id="resultEmoji" class="text-6xl">🎉</div>
+      <div>
+        <h2 id="resultTitle" class="text-2xl font-black text-stone-800">훈련 완료!</h2>
+        <p id="resultSubtitle" class="text-sm text-stone-500 font-medium mt-1">귀가 한층 더 예민해졌어요.</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-amber-50 rounded-2xl p-3 border border-amber-200">
+          <div class="text-[11px] font-bold text-amber-700">획득 EXP</div>
+          <div id="resultExp" class="text-xl font-black text-amber-600 mt-0.5">+0</div>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl p-3 border border-emerald-200">
+          <div class="text-[11px] font-bold text-emerald-700">정확도</div>
+          <div id="resultAcc" class="text-xl font-black text-emerald-600 mt-0.5">0%</div>
+        </div>
+        <div class="bg-orange-50 rounded-2xl p-3 border border-orange-200">
+          <div class="text-[11px] font-bold text-orange-700">연속 학습</div>
+          <div id="resultStreak" class="text-xl font-black text-orange-600 mt-0.5">1일</div>
+        </div>
+      </div>
+
+      <div id="resultExtraBox" class="hidden bg-indigo-50 rounded-2xl p-3.5 border border-indigo-200 text-xs text-indigo-800 font-bold leading-relaxed"></div>
+
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <button id="resultRetryBtn" class="btn-3d flex-1 py-3 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-black text-sm border-b-4 border-stone-300">
+          다시 도전
+        </button>
+        <button id="resultDoneBtn" class="btn-3d flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-sm border-b-4 border-amber-600">
+          완료
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IN-PAGE CONFIRM MODAL ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 border-b-[5px] border-stone-200 text-center space-y-4 animate-pop-in">
+      <div class="text-4xl">🔄</div>
+      <h3 class="text-lg font-black text-stone-800" id="confirmTitle">초기화할까요?</h3>
+      <p class="text-xs text-stone-500 font-medium leading-relaxed" id="confirmDesc">모든 EXP, 완료한 단계, 통계 기록이 처음으로 돌아갑니다.</p>
+      <div class="flex gap-2">
+        <button id="confirmCancelBtn" class="btn-3d flex-1 py-2.5 rounded-2xl bg-stone-100 text-stone-700 font-black text-sm border-b-[3px] border-stone-300">취소</button>
+        <button id="confirmOkBtn" class="btn-3d flex-1 py-2.5 rounded-2xl bg-rose-500 text-white font-black text-sm border-b-[3px] border-rose-700">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-amber-200/80 px-2 py-1.5 flex items-center justify-around">
+    <button data-tab="learn" class="nav-tab-mobile flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold transition">
+      <i data-lucide="map" class="w-5 h-5"></i><span>학습</span>
+    </button>
+    <button data-tab="test" class="nav-tab-mobile flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold transition">
+      <i data-lucide="crown" class="w-5 h-5"></i><span>진단</span>
+    </button>
+    <button data-tab="practice" class="nav-tab-mobile flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold transition">
+      <i data-lucide="piano" class="w-5 h-5"></i><span>연습</span>
+    </button>
+    <button data-tab="stats" class="nav-tab-mobile flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold transition">
+      <i data-lucide="bar-chart-3" class="w-5 h-5"></i><span>분석</span>
+    </button>
+  </nav>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] bg-stone-900 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    // =========================================================
+    // 1. MUSICAL DATA & CURRICULUM DEFINITIONS
+    // =========================================================
+    const NOTES = [
+      { id: 'C4', midi: 60, freq: 261.63, ko: '도', en: 'C', isBlack: false },
+      { id: 'C#4', midi: 61, freq: 277.18, ko: '도#', en: 'C#', isBlack: true, leftPct: 9.2 },
+      { id: 'D4', midi: 62, freq: 293.66, ko: '레', en: 'D', isBlack: false },
+      { id: 'D#4', midi: 63, freq: 311.13, ko: '레#', en: 'D#', isBlack: true, leftPct: 21.6 },
+      { id: 'E4', midi: 64, freq: 329.63, ko: '미', en: 'E', isBlack: false },
+      { id: 'F4', midi: 65, freq: 349.23, ko: '파', en: 'F', isBlack: false },
+      { id: 'F#4', midi: 66, freq: 369.99, ko: '파#', en: 'F#', isBlack: true, leftPct: 46.2 },
+      { id: 'G4', midi: 67, freq: 392.00, ko: '솔', en: 'G', isBlack: false },
+      { id: 'G#4', midi: 68, freq: 415.30, ko: '솔#', en: 'G#', isBlack: true, leftPct: 58.6 },
+      { id: 'A4', midi: 69, freq: 440.00, ko: '라', en: 'A', isBlack: false },
+      { id: 'A#4', midi: 70, freq: 466.16, ko: '라#', en: 'A#', isBlack: true, leftPct: 71.0 },
+      { id: 'B4', midi: 71, freq: 493.88, ko: '시', en: 'B', isBlack: false },
+      { id: 'C5', midi: 72, freq: 523.25, ko: '높은 도', en: 'C5', shortKo: '도↑', isBlack: false }
+    ];
+
+    const BASIC_WHITE_NOTES = NOTES.filter(n => !n.isBlack && n.id !== 'C5');
+    const NOTE_BY_ID = Object.fromEntries(NOTES.map(n => [n.id, n]));
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    const INTERVALS = [
+      { id: 'm2', semitones: 1, name: '단2도', short: 'm2', hint: '긴장감 있는 반음 (죠스 테마)' },
+      { id: 'M2', semitones: 2, name: '장2도', short: 'M2', hint: '도-레, 한 계단 올라가는 느낌' },
+      { id: 'm3', semitones: 3, name: '단3도', short: 'm3', hint: '살짝 서정적이고 차분한 간격' },
+      { id: 'M3', semitones: 4, name: '장3도', short: 'M3', hint: '도-미, 밝고 산뜻한 간격' },
+      { id: 'P4', semitones: 5, name: '완전4도', short: 'P4', hint: '도-파, 단정하고 열린 느낌' },
+      { id: 'P5', semitones: 7, name: '완전5도', short: 'P5', hint: '도-솔, 웅장하고 안정적인 간격' },
+      { id: 'M6', semitones: 9, name: '장6도', short: 'M6', hint: '도-라, 따뜻하고 시원한 도약' },
+      { id: 'M7', semitones: 11, name: '장7도', short: 'M7', hint: '도-시, 높은 도 바로 아래 긴장감' },
+      { id: 'P8', semitones: 12, name: '완전8도 (옥타브)', short: 'P8', hint: '같은 이름의 높은 음' }
+    ];
+
+    const CHORDS = [
+      { id: 'maj', name: '장3화음 (Major)', short: 'Major', offsets: [0, 4, 7], hint: '밝고 건강한 분위기' },
+      { id: 'min', name: '단3화음 (Minor)', short: 'Minor', offsets: [0, 3, 7], hint: '차분하고 감성적인 분위기' },
+      { id: 'dim', name: '감3화음 (Dim)', short: 'Dim', offsets: [0, 3, 6], hint: '불안하고 팽팽한 긴장감' },
+      { id: 'aug', name: '증3화음 (Aug)', short: 'Aug', offsets: [0, 4, 8], hint: '몽환적이고 떠 있는 느낌' }
+    ];
+
+    const PREVIEW_CHORDS = {
+      C: [60, 64, 67],
+      Cm: [60, 63, 67],
+      F: [65, 69, 72],
+      G: [67, 71, 74],
+      Am: [69, 72, 76],
+      Cdim: [60, 63, 66]
+    };
+
+    const TIERS = [
+      { id: 'bronze', name: '브론즈', minExp: 0, icon: '🥉', color: 'text-amber-700', bg: 'bg-amber-100' },
+      { id: 'silver', name: '실버', minExp: 150, icon: '🥈', color: 'text-slate-600', bg: 'bg-slate-200' },
+      { id: 'gold', name: '골드', minExp: 350, icon: '🥇', color: 'text-yellow-700', bg: 'bg-yellow-100' },
+      { id: 'platinum', name: '플래티넘', minExp: 650, icon: '💎', color: 'text-cyan-700', bg: 'bg-cyan-100' },
+      { id: 'diamond', name: '다이아몬드', minExp: 1050, icon: '💠', color: 'text-indigo-700', bg: 'bg-indigo-100' },
+      { id: 'master', name: '마스터', minExp: 1600, icon: '🔥', color: 'text-rose-700', bg: 'bg-rose-100' },
+      { id: 'goldenear', name: '골든이어', minExp: 2300, icon: '👑', color: 'text-amber-800', bg: 'bg-amber-200' }
+    ];
+
+    const UNITS = [
+      {
+        id: 'unit1',
+        title: 'Unit 1 · 기초 음감',
+        subtitle: '7개 기본 음(도~시)과 높낮이 감각을 익혀요',
+        color: 'from-amber-400 to-orange-400',
+        border: 'border-amber-600',
+        lessons: [
+          { id: 'u1_l1', title: '높낮이 감각', icon: '↕️', desc: '두 음의 높낮이 비교', count: 5, kind: 'contour', exp: 30 },
+          { id: 'u1_l2', title: '도 · 미 · 솔', icon: '🌱', desc: '가장 안정적인 3음 익히기', count: 6, kind: 'note', pool: ['C4', 'E4', 'G4'], exp: 40 },
+          { id: 'u1_l3', title: '도 ~ 솔 (5음)', icon: '🎵', desc: '레·파를 더해 5음 청음', count: 6, kind: 'note', pool: ['C4', 'D4', 'E4', 'F4', 'G4'], exp: 45 },
+          { id: 'u1_l4', title: '기본 7음 완성', icon: '🎹', desc: '라·시 포함 온음계 정복', count: 7, kind: 'note', pool: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4'], usePiano: true, exp: 55 }
+        ]
+      },
+      {
+        id: 'unit2',
+        title: 'Unit 2 · 음정과 상대음감',
+        subtitle: '두 음 사이의 거리를 느끼고 바로 알아맞혀요',
+        color: 'from-sky-400 to-indigo-400',
+        border: 'border-sky-600',
+        lessons: [
+          { id: 'u2_l1', title: '2도와 3도', icon: '📐', desc: '가까운 계단 간격 구별', count: 6, kind: 'interval', pool: ['M2', 'm3', 'M3'], exp: 50 },
+          { id: 'u2_l2', title: '4도와 5도', icon: '🌉', desc: '시원하고 안정적인 도약', count: 6, kind: 'interval', pool: ['M3', 'P4', 'P5'], exp: 55 },
+          { id: 'u2_l3', title: '6 · 7 · 8도', icon: '🚀', desc: '넓은 음정과 옥타브', count: 6, kind: 'interval', pool: ['P5', 'M6', 'M7', 'P8'], exp: 60 },
+          { id: 'u2_l4', title: '음정 마스터', icon: '🏆', desc: '모든 핵심 음정 종합 테스트', count: 7, kind: 'interval', pool: ['M2', 'm3', 'M3', 'P4', 'P5', 'M6', 'M7', 'P8'], exp: 75 }
+        ]
+      },
+      {
+        id: 'unit3',
+        title: 'Unit 3 · 화음과 멜로디',
+        subtitle: '색채감을 듣는 화음과 실전 건반 받아적기',
+        color: 'from-emerald-400 to-teal-500',
+        border: 'border-emerald-700',
+        lessons: [
+          { id: 'u3_l1', title: '장화음 vs 단화음', icon: '☀️', desc: '밝음과 서정적 색채 구분', count: 6, kind: 'chord', pool: ['maj', 'min'], exp: 55 },
+          { id: 'u3_l2', title: '4가지 3화음', icon: '🎨', desc: '장·단·감·증 화음 구별', count: 6, kind: 'chord', pool: ['maj', 'min', 'dim', 'aug'], exp: 65 },
+          { id: 'u3_l3', title: '3음 멜로디', icon: '✍️', desc: '짧은 선율을 건반으로 입력', count: 5, kind: 'melody', pool: ['C4', 'D4', 'E4', 'F4', 'G4'], exp: 75 },
+          { id: 'u3_l4', title: '골든이어 챌린지', icon: '👑', desc: '단음·음정·화음·멜로디 종합', count: 8, kind: 'mixed', exp: 100 }
+        ]
+      }
+    ];
+
+    const ALL_LESSONS = UNITS.flatMap(u => u.lessons);
+
+    const CATEGORY_LABELS = {
+      contour: { label: '높낮이 비교', color: 'bg-orange-400', icon: '↕️' },
+      note: { label: '단음 청음', color: 'bg-amber-400', icon: '🎹' },
+      interval: { label: '음정 구별', color: 'bg-sky-400', icon: '📏' },
+      chord: { label: '화음 색채', color: 'bg-emerald-400', icon: '🎼' },
+      melody: { label: '멜로디 받아적기', color: 'bg-purple-400', icon: '🎶' }
+    };
+
+    // =========================================================
+    // 2. PERSISTENT STATE (wrapped in try/catch for sandbox)
+    // =========================================================
+    const STORAGE_KEY = 'goldenear_ko_v1';
+
+    function getDefaultState() {
+      return {
+        exp: 0,
+        streak: 0,
+        lastStudyDate: null,
+        completedLessons: [],
+        diagnosticDone: false,
+        diagnosticScore: null,
+        useSolfege: true,
+        muted: false,
+        timbre: 'piano',
+        statsByType: {},
+        statsByNote: {}
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        return { ...getDefaultState(), ...JSON.parse(raw) };
+      } catch {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    let state = loadState();
+
+    // =========================================================
+    // 3. WEB AUDIO API SYNTHESIZER (Warm Piano / EPiano / Bell)
+    // =========================================================
+    let audioCtx = null;
+    let activeTimers = [];
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function clearAudioTimers() {
+      activeTimers.forEach(id => clearTimeout(id));
+      activeTimers = [];
+    }
+
+    function playFreq(freq, duration = 0.85, delay = 0, gainScale = 0.28) {
+      if (state.muted) return;
+      const ctx = ensureAudio();
+      if (!ctx) return;
+
+      const start = ctx.currentTime + delay;
+      const master = ctx.createGain();
+      master.connect(ctx.destination);
+
+      const timbre = state.timbre || 'piano';
+      const partials =
+        timbre === 'piano'
+          ? [
+              { mult: 1, type: 'triangle', amp: 0.75 },
+              { mult: 2, type: 'sine', amp: 0.28 },
+              { mult: 3, type: 'sine', amp: 0.12 },
+              { mult: 4, type: 'sine', amp: 0.05 }
+            ]
+          : timbre === 'epiano'
+          ? [
+              { mult: 1, type: 'sine', amp: 0.8 },
+              { mult: 2, type: 'triangle', amp: 0.22 },
+              { mult: 3, type: 'sine', amp: 0.06 }
+            ]
+          : timbre === 'bell'
+          ? [
+              { mult: 1, type: 'sine', amp: 0.7 },
+              { mult: 2.756, type: 'sine', amp: 0.22 },
+              { mult: 5.4, type: 'sine', amp: 0.08 }
+            ]
+          : [{ mult: 1, type: 'sine', amp: 0.9 }];
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(timbre === 'bell' ? 5200 : 2800, start);
+      filter.frequency.exponentialRampToValueAtTime(timbre === 'bell' ? 1800 : 750, start + duration);
+      filter.connect(master);
+
+      const attack = timbre === 'bell' ? 0.005 : 0.015;
+      master.gain.setValueAtTime(0.0001, start);
+      master.gain.linearRampToValueAtTime(gainScale, start + attack);
+      master.gain.exponentialRampToValueAtTime(0.0008, start + duration);
+
+      partials.forEach(p => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = p.type;
+        osc.frequency.setValueAtTime(freq * p.mult, start);
+        g.gain.setValueAtTime(p.amp, start);
+        osc.connect(g);
+        g.connect(filter);
+        osc.start(start);
+        osc.stop(start + duration + 0.05);
+      });
+    }
+
+    function playCorrectSFX() {
+      if (state.muted) return;
+      playFreq(523.25, 0.22, 0, 0.16);
+      playFreq(659.25, 0.28, 0.08, 0.16);
+      playFreq(783.99, 0.42, 0.16, 0.18);
+    }
+
+    function playWrongSFX() {
+      if (state.muted) return;
+      playFreq(220, 0.22, 0, 0.16);
+      playFreq(196, 0.35, 0.12, 0.15);
+    }
+
+    // =========================================================
+    // 4. HELPERS (TIER, STREAK, LABELS, TOAST)
+    // =========================================================
+    function getTier(exp) {
+      let current = TIERS[0];
+      let next = TIERS[1] || null;
+      for (let i = 0; i < TIERS.length; i++) {
+        if (exp >= TIERS[i].minExp) {
+          current = TIERS[i];
+          next = TIERS[i + 1] || null;
+        }
+      }
+      return { current, next };
+    }
+
+    function noteLabel(noteObj) {
+      if (!noteObj) return '';
+      if (state.useSolfege) return noteObj.shortKo || noteObj.ko;
+      return noteObj.en;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    function updateStreakIfNeeded() {
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.lastStudyDate === today) return;
+      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      if (state.lastStudyDate === yesterday) {
+        state.streak += 1;
+      } else {
+        state.streak = 1;
+      }
+      state.lastStudyDate = today;
+    }
+
+    function recordStat(type, itemId, isCorrect) {
+      if (!state.statsByType[type]) state.statsByType[type] = { ok: 0, total: 0 };
+      state.statsByType[type].total += 1;
+      if (isCorrect) state.statsByType[type].ok += 1;
+
+      if (type === 'note' && itemId) {
+        if (!state.statsByNote[itemId]) state.statsByNote[itemId] = { ok: 0, total: 0 };
+        state.statsByNote[itemId].total += 1;
+        if (isCorrect) state.statsByNote[itemId].ok += 1;
+      }
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // =========================================================
+    // 5. PIANO COMPONENT BUILDER
+    // =========================================================
+    function buildPiano(container, options = {}) {
+      const { showBlack = true, includeC5 = true, onKeyPress = null, highlightMap = {} } = options;
+      const whites = NOTES.filter(n => !n.isBlack && (includeC5 || n.id !== 'C5'));
+      const blacks = showBlack ? NOTES.filter(n => n.isBlack) : [];
+
+      const wrap = document.createElement('div');
+      wrap.className = 'piano-container';
+
+      whites.forEach(n => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.note = n.id;
+        btn.className = 'piano-white';
+        if (highlightMap[n.id]) btn.classList.add(highlightMap[n.id]);
+        btn.innerHTML = `<span class="text-xs sm:text-sm font-black text-stone-700 leading-none">${noteLabel(n)}</span>
+                         <span class="text-[9px] font-bold text-stone-400 mt-0.5">${state.useSolfege ? n.en : n.ko}</span>`;
+        btn.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          btn.classList.add('active');
+          playFreq(n.freq, 0.9, 0, 0.3);
+          if (onKeyPress) onKeyPress(n, btn);
+        });
+        btn.addEventListener('pointerup', () => btn.classList.remove('active'));
+        btn.addEventListener('pointerleave', () => btn.classList.remove('active'));
+        wrap.appendChild(btn);
+      });
+
+      blacks.forEach(n => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.note = n.id;
+        btn.className = 'piano-black';
+        btn.style.left = `${n.leftPct}%`;
+        if (highlightMap[n.id]) btn.classList.add(highlightMap[n.id]);
+        btn.textContent = n.en;
+        btn.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          btn.classList.add('active');
+          playFreq(n.freq, 0.85, 0, 0.25);
+          if (onKeyPress) onKeyPress(n, btn);
+        });
+        btn.addEventListener('pointerup', () => btn.classList.remove('active'));
+        btn.addEventListener('pointerleave', () => btn.classList.remove('active'));
+        wrap.appendChild(btn);
+      });
+
+      container.innerHTML = '';
+      container.appendChild(wrap);
+      return wrap;
+    }
+
+    // =========================================================
+    // 6. QUESTION GENERATOR
+    // =========================================================
+    function makeContourQuestion() {
+      const n1 = pickRandom(BASIC_WHITE_NOTES);
+      const candidates = BASIC_WHITE_NOTES.filter(n => Math.abs(n.midi - n1.midi) >= 2 || n.id === n1.id);
+      const n2 = pickRandom(candidates);
+      const ans = n2.midi > n1.midi ? 'up' : n2.midi < n1.midi ? 'down' : 'same';
+      return {
+        type: 'contour',
+        badge: '높낮이 비교',
+        prompt: '두 번째 음은 첫 번째 음보다 어땠나요?',
+        subPrompt: '음의 높낮이 방향을 느껴보세요.',
+        inputMode: 'choice',
+        showRef: false,
+        showSlow: false,
+        play: (slow = false) => {
+          const gap = slow ? 0.95 : 0.65;
+          playFreq(n1.freq, 0.65, 0, 0.28);
+          playFreq(n2.freq, 0.8, gap, 0.28);
+          return (gap + 0.8) * 1000;
+        },
+        options: [
+          { value: 'up', label: '높아졌어요 ↗️' },
+          { value: 'same', label: '같은 음이에요 ➡️' },
+          { value: 'down', label: '낮아졌어요 ↘️' }
+        ],
+        answer: ans,
+        answerText: ans === 'up' ? '높아짐' : ans === 'down' ? '낮아짐' : '같은 음',
+        explanation: `${noteLabel(n1)} → ${noteLabel(n2)}`
+      };
+    }
+
+    function makeNoteQuestion(poolIds = ['C4', 'D4', 'E4', 'F4', 'G4'], usePiano = false) {
+      const pool = poolIds.map(id => NOTE_BY_ID[id]).filter(Boolean);
+      const target = pickRandom(pool);
+      return {
+        type: 'note',
+        itemId: target.id,
+        badge: usePiano ? '건반 청음' : '단음 청음',
+        prompt: usePiano ? '들리는 음을 건반에서 눌러주세요' : '들리는 음은 무엇인가요?',
+        subPrompt: '필요하면 기준음 "도(C4)"를 먼저 들어보세요.',
+        inputMode: usePiano ? 'piano-single' : 'choice',
+        showRef: true,
+        showSlow: false,
+        play: () => {
+          playFreq(target.freq, 1.05, 0, 0.3);
+          return 950;
+        },
+        options: pool.map(n => ({ value: n.id, label: noteLabel(n), sub: state.useSolfege ? n.en : n.ko })),
+        answer: target.id,
+        answerText: `${noteLabel(target)} (${target.en})`,
+        explanation: `주파수 ${target.freq.toFixed(1)} Hz`
+      };
+    }
+
+    function makeIntervalQuestion(poolIds = ['M2', 'm3', 'M3', 'P4', 'P5']) {
+      const pool = INTERVALS.filter(iv => poolIds.includes(iv.id));
+      const iv = pickRandom(pool);
+      const rootPool = [60, 62, 64, 65];
+      const rootMidi = pickRandom(rootPool);
+      const secondMidi = rootMidi + iv.semitones;
+      return {
+        type: 'interval',
+        itemId: iv.id,
+        badge: '음정 구별',
+        prompt: '두 음 사이의 음정은 무엇인가요?',
+        subPrompt: '두 음을 순차적으로 들려드려요.',
+        inputMode: 'choice',
+        showRef: true,
+        showSlow: true,
+        play: (slow = false) => {
+          const gap = slow ? 0.95 : 0.6;
+          playFreq(midiToFreq(rootMidi), 0.7, 0, 0.28);
+          playFreq(midiToFreq(secondMidi), 0.95, gap, 0.28);
+          return (gap + 0.95) * 1000;
+        },
+        options: pool.map(x => ({ value: x.id, label: x.name, sub: x.short })),
+        answer: iv.id,
+        answerText: `${iv.name} (${iv.short})`,
+        explanation: iv.hint
+      };
+    }
+
+    function makeChordQuestion(poolIds = ['maj', 'min']) {
+      const pool = CHORDS.filter(c => poolIds.includes(c.id));
+      const ch = pickRandom(pool);
+      const rootMidi = pickRandom([60, 62, 64, 65, 67]);
+      const freqs = ch.offsets.map(o => midiToFreq(rootMidi + o));
+      return {
+        type: 'chord',
+        itemId: ch.id,
+        badge: '화음 색채',
+        prompt: '어떤 성격의 3화음인가요?',
+        subPrompt: '화음의 밝기·긴장감을 느껴보세요.',
+        inputMode: 'choice',
+        showRef: false,
+        showSlow: true,
+        play: (slow = false) => {
+          if (slow) {
+            freqs.forEach((f, i) => playFreq(f, 0.85, i * 0.42, 0.24));
+            return 1900;
+          }
+          freqs.forEach(f => playFreq(f, 1.35, 0, 0.16));
+          return 1250;
+        },
+        options: pool.map(x => ({ value: x.id, label: x.name, sub: x.hint })),
+        answer: ch.id,
+        answerText: ch.name,
+        explanation: ch.hint
+      };
+    }
+
+    function makeMelodyQuestion(poolIds = ['C4', 'D4', 'E4', 'F4', 'G4']) {
+      const pool = poolIds.map(id => NOTE_BY_ID[id]).filter(Boolean);
+      const seq = [pickRandom(pool), pickRandom(pool), pickRandom(pool)];
+      return {
+        type: 'melody',
+        itemId: 'melody3',
+        badge: '멜로디 받아적기',
+        prompt: '3개의 음을 순서대로 건반에 눌러주세요',
+        subPrompt: '듣고 → 건반을 3번 탭해서 입력한 뒤 확인해요.',
+        inputMode: 'piano-melody',
+        melodyLength: 3,
+        showRef: true,
+        showSlow: true,
+        play: (slow = false) => {
+          const step = slow ? 0.82 : 0.56;
+          seq.forEach((n, idx) => playFreq(n.freq, step * 0.95, idx * step, 0.28));
+          return (step * seq.length + 0.3) * 1000;
+        },
+        answer: seq.map(n => n.id),
+        answerText: seq.map(n => noteLabel(n)).join(' → '),
+        explanation: '순서대로 다시 들으며 음의 연결을 기억해보세요.'
+      };
+    }
+
+    function generateQuestionsForLesson(lesson) {
+      const qs = [];
+      for (let i = 0; i < lesson.count; i++) {
+        if (lesson.kind === 'contour') qs.push(makeContourQuestion());
+        else if (lesson.kind === 'note') {
+          const usePiano = lesson.usePiano ? i % 2 === 1 : i === lesson.count - 1;
+          qs.push(makeNoteQuestion(lesson.pool, usePiano));
+        } else if (lesson.kind === 'interval') qs.push(makeIntervalQuestion(lesson.pool));
+        else if (lesson.kind === 'chord') qs.push(makeChordQuestion(lesson.pool));
+        else if (lesson.kind === 'melody') qs.push(makeMelodyQuestion(lesson.pool));
+        else if (lesson.kind === 'mixed') {
+          const r = i % 4;
+          if (r === 0) qs.push(makeNoteQuestion(['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4'], i >= 4));
+          else if (r === 1) qs.push(makeIntervalQuestion(['M2', 'm3', 'M3', 'P4', 'P5', 'M6', 'P8']));
+          else if (r === 2) qs.push(makeChordQuestion(['maj', 'min', 'dim', 'aug']));
+          else qs.push(makeMelodyQuestion(['C4', 'D4', 'E4', 'F4', 'G4']));
+        }
+      }
+      return qs;
+    }
+
+    function generateDiagnosticQuestions() {
+      return [
+        makeContourQuestion(),
+        makeNoteQuestion(['C4', 'E4', 'G4'], false),
+        makeNoteQuestion(['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4'], true),
+        makeIntervalQuestion(['M2', 'M3', 'P4', 'P5']),
+        makeIntervalQuestion(['m3', 'P5', 'M6', 'P8']),
+        makeChordQuestion(['maj', 'min', 'dim']),
+        makeMelodyQuestion(['C4', 'D4', 'E4', 'F4', 'G4'])
+      ];
+    }
+
+    // =========================================================
+    // 7. QUIZ ENGINE
+    // =========================================================
+    let session = null;
+
+    function startQuizSession({ title, questions, lessonId = null, isDiagnostic = false, expReward = 35, retryFn = null }) {
+      ensureAudio();
+      session = {
+        title,
+        questions,
+        lessonId,
+        isDiagnostic,
+        expReward,
+        retryFn,
+        index: 0,
+        correctCount: 0,
+        hearts: 5,
+        selectedChoice: null,
+        pianoSequence: [],
+        answered: false,
+        playWaveTimer: null
+      };
+
+      const overlay = document.getElementById('quizOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      renderCurrentQuestion();
+    }
+
+    function closeQuizOverlay() {
+      clearAudioTimers();
+      const overlay = document.getElementById('quizOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      session = null;
+      renderAllViews();
+    }
+
+    function triggerWaveAnimation(ms) {
+      const btn = document.getElementById('quizPlayBtn');
+      const eq = document.getElementById('quizEqWave');
+      btn.classList.add('playing');
+      eq.classList.add('playing');
+      if (session?.playWaveTimer) clearTimeout(session.playWaveTimer);
+      const t = setTimeout(() => {
+        btn.classList.remove('playing');
+        eq.classList.remove('playing');
+      }, ms);
+      if (session) session.playWaveTimer = t;
+    }
+
+    function renderCurrentQuestion() {
+      if (!session) return;
+      const q = session.questions[session.index];
+      session.selectedChoice = null;
+      session.pianoSequence = [];
+      session.answered = false;
+
+      // Header progress
+      const pct = (session.index / session.questions.length) * 100;
+      document.getElementById('quizProgressBar').style.width = `${pct}%`;
+      document.getElementById('quizCountText').textContent = `${session.index + 1}/${session.questions.length}`;
+      document.getElementById('quizHeartsText').textContent = session.hearts;
+
+      // Prompt
+      document.getElementById('quizTypeBadge').textContent = session.isDiagnostic ? `황금귀 테스트 · ${q.badge}` : q.badge;
+      document.getElementById('quizPromptText').textContent = q.prompt;
+      document.getElementById('quizSubPrompt').textContent = q.subPrompt || '';
+
+      // Audio buttons
+      document.getElementById('quizRefBtn').classList.toggle('hidden', !q.showRef);
+      document.getElementById('quizSlowBtn').classList.toggle('hidden', !q.showSlow);
+
+      // Reset bottom bar
+      const bottomBar = document.getElementById('quizBottomBar');
+      bottomBar.className = 'fixed bottom-0 left-0 right-0 bg-white border-t-2 border-stone-200 px-4 py-4 z-50';
+      document.getElementById('quizFeedbackContent').classList.add('hidden');
+      document.getElementById('quizHearAnswerBtn').classList.add('hidden');
+      const checkBtn = document.getElementById('quizCheckBtn');
+      const nextBtn = document.getElementById('quizNextBtn');
+      checkBtn.classList.remove('hidden');
+      checkBtn.disabled = true;
+      nextBtn.classList.add('hidden');
+
+      // Render Answer Area
+      const area = document.getElementById('quizAnswerArea');
+      area.innerHTML = '';
+
+      if (q.inputMode === 'choice') {
+        const grid = document.createElement('div');
+        grid.className =
+          q.options.length <= 3
+            ? 'grid grid-cols-1 sm:grid-cols-3 gap-2.5'
+            : q.options.length <= 4
+            ? 'grid grid-cols-2 gap-2.5'
+            : 'grid grid-cols-2 sm:grid-cols-3 gap-2.5';
+
+        q.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.val = opt.value;
+          btn.className = 'choice-btn btn-3d bg-white hover:bg-amber-50 border-2 border-stone-200 border-b-4 border-b-stone-300 rounded-2xl p-4 text-center transition';
+          btn.innerHTML = `<div class="text-base sm:text-lg font-black text-stone-800">${opt.label}</div>
+                           ${opt.sub ? `<div class="text-[11px] font-bold text-stone-400 mt-0.5">${opt.sub}</div>` : ''}`;
+          btn.addEventListener('click', () => {
+            if (session.answered) return;
+            session.selectedChoice = opt.value;
+            grid.querySelectorAll('.choice-btn').forEach(b => {
+              b.classList.remove('bg-sky-50', 'border-sky-400', 'border-b-sky-500');
+              b.classList.add('bg-white', 'border-stone-200', 'border-b-stone-300');
+            });
+            btn.classList.remove('bg-white', 'border-stone-200', 'border-b-stone-300');
+            btn.classList.add('bg-sky-50', 'border-sky-400', 'border-b-sky-500');
+            checkBtn.disabled = false;
+          });
+          grid.appendChild(btn);
+        });
+        area.appendChild(grid);
+      } else {
+        // Piano input (single or 3-note melody)
+        const inputStatus = document.createElement('div');
+        inputStatus.className = 'bg-white rounded-2xl p-3 border-2 border-stone-200 flex items-center justify-between gap-2';
+        inputStatus.innerHTML = `
+          <div class="flex items-center gap-2 flex-wrap" id="pianoSeqSlots"></div>
+          <button type="button" id="pianoClearBtn" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-extrabold shrink-0">지우기</button>
+        `;
+        area.appendChild(inputStatus);
+
+        const pianoWrap = document.createElement('div');
+        area.appendChild(pianoWrap);
+
+        const maxLen = q.inputMode === 'piano-melody' ? q.melodyLength : 1;
+
+        function renderSlots() {
+          const slotsEl = document.getElementById('pianoSeqSlots');
+          if (!slotsEl) return;
+          slotsEl.innerHTML = '';
+          for (let i = 0; i < maxLen; i++) {
+            const nid = session.pianoSequence[i];
+            const chip = document.createElement('div');
+            chip.className = nid
+              ? 'px-3 py-1 rounded-xl bg-sky-100 text-sky-800 border border-sky-300 text-xs font-black min-w-[44px] text-center'
+              : 'px-3 py-1 rounded-xl bg-stone-100 text-stone-400 border border-dashed border-stone-300 text-xs font-bold min-w-[44px] text-center';
+            chip.textContent = nid ? noteLabel(NOTE_BY_ID[nid]) : `${i + 1}`;
+            slotsEl.appendChild(chip);
+          }
+          checkBtn.disabled = session.pianoSequence.length < maxLen;
+        }
+
+        const pianoEl = buildPiano(pianoWrap, {
+          showBlack: false,
+          includeC5: false,
+          onKeyPress: note => {
+            if (session.answered) return;
+            if (maxLen === 1) {
+              session.pianoSequence = [note.id];
+              pianoEl.querySelectorAll('.piano-white').forEach(k => k.classList.remove('selected'));
+              const k = pianoEl.querySelector(`[data-note="${note.id}"]`);
+              if (k) k.classList.add('selected');
+            } else {
+              if (session.pianoSequence.length < maxLen) {
+                session.pianoSequence.push(note.id);
+              }
+            }
+            renderSlots();
+          }
+        });
+
+        document.getElementById('pianoClearBtn').addEventListener('click', () => {
+          if (session.answered) return;
+          session.pianoSequence = [];
+          pianoEl.querySelectorAll('.piano-white').forEach(k => k.classList.remove('selected'));
+          renderSlots();
+        });
+
+        renderSlots();
+      }
+
+      // Auto-play sound once after brief delay
+      setTimeout(() => {
+        if (!session) return;
+        const ms = q.play(false);
+        triggerWaveAnimation(ms);
+      }, 280);
+    }
+
+    function checkCurrentAnswer() {
+      if (!session || session.answered) return;
+      const q = session.questions[session.index];
+      session.answered = true;
+
+      let isCorrect = false;
+      if (q.inputMode === 'choice') {
+        isCorrect = session.selectedChoice === q.answer;
+        // Highlight choice buttons
+        document.querySelectorAll('#quizAnswerArea .choice-btn').forEach(b => {
+          b.disabled = true;
+          if (b.dataset.val === q.answer) {
+            b.className = 'choice-btn bg-emerald-50 border-2 border-emerald-500 border-b-4 border-b-emerald-600 rounded-2xl p-4 text-center';
+          } else if (b.dataset.val === session.selectedChoice && !isCorrect) {
+            b.className = 'choice-btn bg-rose-50 border-2 border-rose-500 border-b-4 border-b-rose-600 rounded-2xl p-4 text-center';
+          }
+        });
+      } else if (q.inputMode === 'piano-single') {
+        isCorrect = session.pianoSequence[0] === q.answer;
+        const selKey = document.querySelector(`#quizAnswerArea [data-note="${session.pianoSequence[0]}"]`);
+        const ansKey = document.querySelector(`#quizAnswerArea [data-note="${q.answer}"]`);
+        if (ansKey) ansKey.classList.add('correct');
+        if (!isCorrect && selKey) selKey.classList.add('wrong');
+      } else if (q.inputMode === 'piano-melody') {
+        isCorrect = JSON.stringify(session.pianoSequence) === JSON.stringify(q.answer);
+      }
+
+      recordStat(q.type, q.itemId, isCorrect);
+      saveState();
+
+      const bottomBar = document.getElementById('quizBottomBar');
+      const fb = document.getElementById('quizFeedbackContent');
+      const fbIcon = document.getElementById('quizFeedbackIcon');
+      const fbTitle = document.getElementById('quizFeedbackTitle');
+      const fbDesc = document.getElementById('quizFeedbackDesc');
+
+      fb.classList.remove('hidden');
+      document.getElementById('quizCheckBtn').classList.add('hidden');
+      document.getElementById('quizNextBtn').classList.remove('hidden');
+
+      if (isCorrect) {
+        session.correctCount += 1;
+        playCorrectSFX();
+        bottomBar.className = 'fixed bottom-0 left-0 right-0 bg-emerald-50 border-t-2 border-emerald-300 px-4 py-4 z-50 animate-slide-up';
+        fbIcon.className = 'w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-xl shrink-0';
+        fbIcon.textContent = '✓';
+        fbTitle.className = 'font-black text-base text-emerald-800';
+        fbTitle.textContent = '정답이에요! 귀가 정확하네요';
+        fbDesc.className = 'text-xs font-bold text-emerald-700 mt-0.5';
+        fbDesc.textContent = `${q.answerText}${q.explanation ? ' · ' + q.explanation : ''}`;
+      } else {
+        session.hearts = Math.max(0, session.hearts - 1);
+        document.getElementById('quizHeartsText').textContent = session.hearts;
+        playWrongSFX();
+        bottomBar.className = 'fixed bottom-0 left-0 right-0 bg-rose-50 border-t-2 border-rose-300 px-4 py-4 z-50 animate-slide-up';
+        fbIcon.className = 'w-11 h-11 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-xl shrink-0';
+        fbIcon.textContent = '!';
+        fbTitle.className = 'font-black text-base text-rose-800';
+        fbTitle.textContent = `정답: ${q.answerText}`;
+        fbDesc.className = 'text-xs font-bold text-rose-700 mt-0.5';
+        fbDesc.textContent = q.explanation || '다시 들으며 음감을 기억해보세요.';
+        document.getElementById('quizHearAnswerBtn').classList.remove('hidden');
+      }
+    }
+
+    function nextQuestionOrFinish() {
+      if (!session) return;
+      if (session.index + 1 >= session.questions.length || session.hearts === 0) {
+        finishSession();
+      } else {
+        session.index += 1;
+        renderCurrentQuestion();
+      }
+    }
+
+    function finishSession() {
+      document.getElementById('quizProgressBar').style.width = '100%';
+      const total = session.questions.length;
+      const acc = Math.round((session.correctCount / total) * 100);
+      const earnedExp = session.hearts === 0 ? Math.max(10, Math.round(session.correctCount * 5)) : Math.round(session.expReward * (0.4 + (acc / 100) * 0.6));
+
+      state.exp += earnedExp;
+      updateStreakIfNeeded();
+
+      let extraHtml = '';
+      if (session.lessonId && acc >= 60 && !state.completedLessons.includes(session.lessonId)) {
+        state.completedLessons.push(session.lessonId);
+        extraHtml = '✨ 새로운 학습 단계가 열렸어요! 다음 단계에 도전해보세요.';
+      }
+
+      if (session.isDiagnostic) {
+        state.diagnosticDone = true;
+        state.diagnosticScore = acc;
+        // Unlock starter stages based on score
+        if (acc >= 85) {
+          ['u1_l1', 'u1_l2', 'u1_l3', 'u1_l4', 'u2_l1', 'u2_l2'].forEach(id => {
+            if (!state.completedLessons.includes(id)) state.completedLessons.push(id);
+          });
+          state.exp = Math.max(state.exp, 400);
+          extraHtml = '👑 뛰어난 음감이에요! 골드 티어 수준의 실력으로 Unit 1~2 초반이 자동 오픈되었어요.';
+        } else if (acc >= 55) {
+          ['u1_l1', 'u1_l2'].forEach(id => {
+            if (!state.completedLessons.includes(id)) state.completedLessons.push(id);
+          });
+          state.exp = Math.max(state.exp, 160);
+          extraHtml = '🥈 기본 음감이 탄탄해요! Unit 1 중반부터 바로 시작할 수 있어요.';
+        } else {
+          extraHtml = '🌱 Unit 1의 첫 번째 단계부터 차근차근 시작하면 금방 늘어요!';
+        }
+      }
+
+      saveState();
+
+      const overlay = document.getElementById('quizOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+
+      // Show result modal
+      const modal = document.getElementById('resultModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('resultEmoji').textContent = session.hearts === 0 ? '💪' : acc >= 80 ? '🎉' : '👏';
+      document.getElementById('resultTitle').textContent =
+        session.isDiagnostic ? `황금귀 진단 완료 (${acc}%)` : session.hearts === 0 ? '아쉽지만 좋은 연습이었어요!' : '훈련 완료!';
+      document.getElementById('resultSubtitle').textContent =
+        session.hearts === 0 ? '조금만 더 듣고 다시 도전해봐요.' : `${session.correctCount} / ${total}문제를 정확하게 맞혔어요.`;
+      document.getElementById('resultExp').textContent = `+${earnedExp}`;
+      document.getElementById('resultAcc').textContent = `${acc}%`;
+      document.getElementById('resultStreak').textContent = `${state.streak}일`;
+
+      const extraBox = document.getElementById('resultExtraBox');
+      if (extraHtml) {
+        extraBox.textContent = extraHtml;
+        extraBox.classList.remove('hidden');
+      } else {
+        extraBox.classList.add('hidden');
+      }
+
+      if (acc >= 60 && typeof confetti === 'function') {
+        confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 }, colors: ['#F59E0B', '#10B981', '#3B82F6', '#FDE68A'] });
+      }
+
+      const retryFn = session.retryFn;
+      document.getElementById('resultRetryBtn').onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        if (retryFn) retryFn();
+      };
+      document.getElementById('resultDoneBtn').onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        renderAllViews();
+      };
+
+      session = null;
+      renderAllViews();
+    }
+
+    // =========================================================
+    // 8. VIEW RENDERERS
+    // =========================================================
+    function renderHeader() {
+      document.getElementById('headerStreak').textContent = state.streak;
+      document.getElementById('headerExp').textContent = state.exp;
+      const { current } = getTier(state.exp);
+      document.getElementById('userTierBadge').textContent = current.name;
+      document.getElementById('tierBadgeCircle').textContent = current.icon;
+      document.getElementById('labelModePill').textContent = state.useSolfege ? '도레미 표기' : 'C/D/E 표기';
+      document.getElementById('toggleNotationBtn').textContent = state.useSolfege ? 'C/D/E 전환' : '도레미 전환';
+
+      const icon = document.getElementById('soundIcon');
+      icon.setAttribute('data-lucide', state.muted ? 'volume-x' : 'volume-2');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function isLessonUnlocked(lessonIndex) {
+      if (lessonIndex === 0) return true;
+      const prevId = ALL_LESSONS[lessonIndex - 1].id;
+      return state.completedLessons.includes(prevId) || state.completedLessons.includes(ALL_LESSONS[lessonIndex].id);
+    }
+
+    function getNextLesson() {
+      for (let i = 0; i < ALL_LESSONS.length; i++) {
+        if (!state.completedLessons.includes(ALL_LESSONS[i].id)) return ALL_LESSONS[i];
+      }
+      return ALL_LESSONS[0];
+    }
+
+    function renderCurriculum() {
+      const container = document.getElementById('curriculumContainer');
+      container.innerHTML = '';
+
+      document.getElementById('diagnosticBanner').classList.toggle('hidden', state.diagnosticDone);
+
+      let globalIdx = 0;
+      UNITS.forEach(unit => {
+        const card = document.createElement('div');
+        card.className = 'space-y-4';
+
+        const banner = document.createElement('div');
+        banner.className = `rounded-3xl p-4 sm:p-5 text-white bg-gradient-to-r ${unit.color} border-b-[5px] ${unit.border} shadow-sm`;
+        banner.innerHTML = `
+          <div class="font-black text-base sm:text-lg">${unit.title}</div>
+          <div class="text-xs font-medium text-white/90 mt-0.5">${unit.subtitle}</div>
+        `;
+        card.appendChild(banner);
+
+        const path = document.createElement('div');
+        path.className = 'relative flex flex-col items-center gap-4 py-2';
+
+        unit.lessons.forEach((lesson, idx) => {
+          const unlocked = isLessonUnlocked(globalIdx);
+          const done = state.completedLessons.includes(lesson.id);
+          const isCurrent = unlocked && !done;
+          const offsetClass = idx % 3 === 1 ? 'translate-x-5 sm:translate-x-8' : idx % 3 === 2 ? '-translate-x-5 sm:-translate-x-8' : '';
+
+          const row = document.createElement('div');
+          row.className = `flex items-center gap-3.5 w-full max-w-md ${offsetClass} transition-transform`;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = !unlocked;
+          btn.className = `btn-3d w-16 h-16 rounded-full shrink-0 flex items-center justify-center text-2xl border-b-[6px] transition ${
+            done
+              ? 'bg-emerald-400 border-emerald-600 text-white'
+              : isCurrent
+              ? 'bg-amber-400 border-amber-600 text-amber-950 node-current'
+              : 'bg-stone-200 border-stone-300 text-stone-400'
+          }`;
+          btn.textContent = done ? '✓' : unlocked ? lesson.icon : '🔒';
+
+          const info = document.createElement('button');
+          info.type = 'button';
+          info.disabled = !unlocked;
+          info.className = `flex-1 text-left bg-white rounded-2xl p-3.5 border-2 border-b-4 transition ${
+            done
+              ? 'border-emerald-200 border-b-emerald-300 hover:bg-emerald-50/40'
+              : isCurrent
+              ? 'border-amber-300 border-b-amber-400 hover:bg-amber-50/50'
+              : 'border-stone-200 border-b-stone-300 opacity-65'
+          }`;
+          info.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-black text-sm text-stone-800">${lesson.title}</span>
+              <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${
+                done ? 'bg-emerald-100 text-emerald-700' : unlocked ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-400'
+              }">${done ? '완료' : `+${lesson.exp} EXP`}</span>
+            </div>
+            <div class="text-xs text-stone-500 font-medium mt-0.5">${lesson.desc}</div>
+          `;
+
+          const launch = () => {
+            const run = () =>
+              startQuizSession({
+                title: lesson.title,
+                questions: generateQuestionsForLesson(lesson),
+                lessonId: lesson.id,
+                expReward: lesson.exp,
+                retryFn: run
+              });
+            run();
+          };
+
+          btn.addEventListener('click', launch);
+          info.addEventListener('click', launch);
+
+          row.appendChild(btn);
+          row.appendChild(info);
+          path.appendChild(row);
+          globalIdx += 1;
+        });
+
+        card.appendChild(path);
+        container.appendChild(card);
+      });
+    }
+
+    function renderDiagnosticTab() {
+      const box = document.getElementById('lastDiagnosticResult');
+      if (state.diagnosticDone && state.diagnosticScore !== null) {
+        const { current } = getTier(state.exp);
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-stone-500">최근 진단 결과</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-black">${current.icon} ${current.name}</span>
+          </div>
+          <div class="text-lg font-black text-stone-800 mt-1">정확도 ${state.diagnosticScore}%</div>
+        `;
+      } else {
+        box.classList.add('hidden');
+      }
+
+      const grid = document.getElementById('tierGuideGrid');
+      grid.innerHTML = '';
+      const { current } = getTier(state.exp);
+      TIERS.forEach(t => {
+        const el = document.createElement('div');
+        const active = t.id === current.id;
+        el.className = `rounded-2xl p-2.5 border text-center ${active ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-200' : 'bg-stone-50 border-stone-200'}`;
+        el.innerHTML = `<div class="text-xl">${t.icon}</div>
+                        <div class="text-xs font-black text-stone-800 mt-0.5">${t.name}</div>
+                        <div class="text-[10px] font-bold text-stone-400">${t.minExp}+ EXP</div>`;
+        grid.appendChild(el);
+      });
+    }
+
+    function renderFreePiano() {
+      const wrap = document.getElementById('freePianoContainer');
+      const display = document.getElementById('freePianoNoteDisplay');
+      document.getElementById('timbreSelect').value = state.timbre || 'piano';
+      buildPiano(wrap, {
+        showBlack: true,
+        includeC5: true,
+        onKeyPress: note => {
+          display.textContent = `${noteLabel(note)} (${note.en})`;
+        }
+      });
+    }
+
+    function renderStats() {
+      const { current, next } = getTier(state.exp);
+      document.getElementById('statsTierText').textContent = `${current.icon} ${current.name}`;
+
+      let totalQ = 0;
+      let totalOk = 0;
+      Object.values(state.statsByType).forEach(s => {
+        totalQ += s.total;
+        totalOk += s.ok;
+      });
+      const acc = totalQ > 0 ? Math.round((totalOk / totalQ) * 100) : 0;
+      document.getElementById('statsAccuracyText').textContent = `${acc}%`;
+      document.getElementById('statsTotalText').textContent = `${totalQ}개`;
+      document.getElementById('statsCompletedText').textContent = `${state.completedLessons.length} / ${ALL_LESSONS.length}`;
+
+      if (next) {
+        const span = next.minExp - current.minExp;
+        const pct = Math.min(100, Math.round(((state.exp - current.minExp) / span) * 100));
+        document.getElementById('tierProgressLeft').textContent = `다음 티어(${next.icon} ${next.name})까지`;
+        document.getElementById('tierProgressRight').textContent = `${state.exp} / ${next.minExp} EXP`;
+        document.getElementById('tierProgressBar').style.width = `${pct}%`;
+      } else {
+        document.getElementById('tierProgressLeft').textContent = '최고 티어 골든이어 달성!';
+        document.getElementById('tierProgressRight').textContent = `${state.exp} EXP`;
+        document.getElementById('tierProgressBar').style.width = '100%';
+      }
+
+      const catList = document.getElementById('categoryStatsList');
+      catList.innerHTML = '';
+      Object.entries(CATEGORY_LABELS).forEach(([key, meta]) => {
+        const s = state.statsByType[key] || { ok: 0, total: 0 };
+        const pct = s.total > 0 ? Math.round((s.ok / s.total) * 100) : 0;
+        const row = document.createElement('div');
+        row.className = 'space-y-1';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-stone-700">${meta.icon} ${meta.label}</span>
+            <span class="text-stone-500">${s.total > 0 ? `${pct}% (${s.ok}/${s.total})` : '기록 없음'}</span>
+          </div>
+          <div class="h-3 bg-stone-100 rounded-full overflow-hidden">
+            <div class="h-full ${meta.color} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+          </div>
+        `;
+        catList.appendChild(row);
+      });
+
+      const noteGrid = document.getElementById('noteMasteryGrid');
+      noteGrid.innerHTML = '';
+      BASIC_WHITE_NOTES.forEach(n => {
+        const s = state.statsByNote[n.id] || { ok: 0, total: 0 };
+        const pct = s.total > 0 ? Math.round((s.ok / s.total) * 100) : null;
+        const bg =
+          pct === null
+            ? 'bg-stone-50 border-stone-200 text-stone-400'
+            : pct >= 80
+            ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+            : pct >= 50
+            ? 'bg-amber-50 border-amber-300 text-amber-700'
+            : 'bg-rose-50 border-rose-300 text-rose-700';
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `rounded-2xl p-2.5 border text-center hover:scale-[1.03] transition ${bg}`;
+        card.innerHTML = `<div class="text-sm font-black">${noteLabel(n)}</div>
+                          <div class="text-[11px] font-bold mt-0.5">${pct === null ? '-' : pct + '%'}</div>`;
+        card.addEventListener('click', () => playFreq(n.freq, 0.85, 0, 0.28));
+        noteGrid.appendChild(card);
+      });
+    }
+
+    function renderAllViews() {
+      renderHeader();
+      renderCurriculum();
+      renderDiagnosticTab();
+      renderFreePiano();
+      renderStats();
+    }
+
+    // =========================================================
+    // 9. TAB NAVIGATION & EVENT WIRING
+    // =========================================================
+    let currentTab = 'learn';
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-view').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition bg-white text-amber-700 shadow-sm'
+          : 'nav-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition text-amber-900/60 hover:text-amber-900';
+      });
+      document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-tab-mobile flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold transition text-amber-600 bg-amber-50'
+          : 'nav-tab-mobile flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold transition text-stone-400';
+      });
+
+      if (tab === 'stats') renderStats();
+      if (tab === 'practice') renderFreePiano();
+      if (tab === 'test') renderDiagnosticTab();
+    }
+
+    // Nav listeners
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('brandBtn').addEventListener('click', () => switchTab('learn'));
+
+    // Sound mute toggle
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      state.muted = !state.muted;
+      saveState();
+      renderHeader();
+      showToast(state.muted ? '음원이 음소거되었어요' : '음원이 켜졌어요');
+    });
+
+    // Solfege / ABC toggle
+    document.getElementById('toggleNotationBtn').addEventListener('click', () => {
+      state.useSolfege = !state.useSolfege;
+      saveState();
+      renderAllViews();
+      showToast(state.useSolfege ? '도·레·미 표기로 바꿨어요' : 'C·D·E 표기로 바꿨어요');
+    });
+
+    // Quick start button
+    document.getElementById('quickStartBtn').addEventListener('click', () => {
+      const next = getNextLesson();
+      const run = () =>
+        startQuizSession({
+          title: next.title,
+          questions: generateQuestionsForLesson(next),
+          lessonId: next.id,
+          expReward: next.exp,
+          retryFn: run
+        });
+      run();
+    });
+
+    // Diagnostic launchers
+    function launchDiagnostic() {
+      const run = () =>
+        startQuizSession({
+          title: '황금귀 테스트',
+          questions: generateDiagnosticQuestions(),
+          isDiagnostic: true,
+          expReward: 80,
+          retryFn: run
+        });
+      run();
+    }
+    document.getElementById('bannerDiagnosticBtn').addEventListener('click', launchDiagnostic);
+    document.getElementById('startDiagnosticBtn').addEventListener('click', launchDiagnostic);
+
+    // Practice drills
+    document.querySelectorAll('.drill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.drill;
+        const run = () => {
+          const qs = [];
+          for (let i = 0; i < 6; i++) {
+            if (kind === 'note') qs.push(makeNoteQuestion(['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4'], i % 2 === 1));
+            else if (kind === 'interval') qs.push(makeIntervalQuestion(['M2', 'm3', 'M3', 'P4', 'P5', 'M6', 'M7', 'P8']));
+            else if (kind === 'chord') qs.push(makeChordQuestion(['maj', 'min', 'dim', 'aug']));
+            else qs.push(makeMelodyQuestion(['C4', 'D4', 'E4', 'F4', 'G4']));
+          }
+          startQuizSession({
+            title: '자유 연습',
+            questions: qs,
+            expReward: 40,
+            retryFn: run
+          });
+        };
+        run();
+      });
+    });
+
+    // Reference A4 & Scale & Chord Previews
+    document.getElementById('practiceRefABtn').addEventListener('click', () => {
+      playFreq(440, 1.1, 0, 0.28);
+      showToast('기준음 A4 (440 Hz)');
+    });
+    document.getElementById('timbreSelect').addEventListener('change', e => {
+      state.timbre = e.target.value;
+      saveState();
+      playFreq(261.63, 0.65, 0, 0.25);
+    });
+    document.getElementById('playScaleBtn').addEventListener('click', () => {
+      const scaleNotes = NOTES.filter(n => !n.isBlack);
+      scaleNotes.forEach((n, i) => playFreq(n.freq, 0.42, i * 0.26, 0.26));
+    });
+    document.querySelectorAll('.chord-preview-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const midis = PREVIEW_CHORDS[btn.dataset.chordPreview];
+        if (!midis) return;
+        midis.forEach(m => playFreq(midiToFreq(m), 1.25, 0, 0.16));
+      });
+    });
+
+    // Review weak area button
+    document.getElementById('reviewWeakBtn').addEventListener('click', () => {
+      let weakestType = 'note';
+      let minAcc = 101;
+      Object.entries(state.statsByType).forEach(([k, s]) => {
+        if (s.total > 0) {
+          const a = (s.ok / s.total) * 100;
+          if (a < minAcc) {
+            minAcc = a;
+            weakestType = k;
+          }
+        }
+      });
+      const run = () => {
+        const qs = [];
+        for (let i = 0; i < 5; i++) {
+          if (weakestType === 'contour') qs.push(makeContourQuestion());
+          else if (weakestType === 'interval') qs.push(makeIntervalQuestion(['M2', 'm3', 'M3', 'P4', 'P5']));
+          else if (weakestType === 'chord') qs.push(makeChordQuestion(['maj', 'min', 'dim']));
+          else if (weakestType === 'melody') qs.push(makeMelodyQuestion(['C4', 'D4', 'E4', 'F4', 'G4']));
+          else qs.push(makeNoteQuestion(['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4'], false));
+        }
+        startQuizSession({
+          title: '취약 영역 집중 복습',
+          questions: qs,
+          expReward: 45,
+          retryFn: run
+        });
+      };
+      run();
+    });
+
+    // Quiz Overlay Controls
+    document.getElementById('quizCloseBtn').addEventListener('click', closeQuizOverlay);
+    document.getElementById('quizPlayBtn').addEventListener('click', () => {
+      if (!session) return;
+      const q = session.questions[session.index];
+      const ms = q.play(false);
+      triggerWaveAnimation(ms);
+    });
+    document.getElementById('quizRefBtn').addEventListener('click', () => {
+      playFreq(261.63, 0.9, 0, 0.28);
+      showToast("기준음 '도' (C4)");
+    });
+    document.getElementById('quizSlowBtn').addEventListener('click', () => {
+      if (!session) return;
+      const q = session.questions[session.index];
+      const ms = q.play(true);
+      triggerWaveAnimation(ms);
+    });
+    document.getElementById('quizHearAnswerBtn').addEventListener('click', () => {
+      if (!session) return;
+      const q = session.questions[session.index];
+      const ms = q.play(true);
+      triggerWaveAnimation(ms);
+    });
+    document.getElementById('quizCheckBtn').addEventListener('click', checkCurrentAnswer);
+    document.getElementById('quizNextBtn').addEventListener('click', nextQuestionOrFinish);
+
+    // Reset Progress Confirm Modal
+    document.getElementById('resetProgressBtn').addEventListener('click', () => {
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      state = getDefaultState();
+      saveState();
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      renderAllViews();
+      showToast('학습 기록이 초기화되었어요');
+    });
+
+    // Keyboard shortcuts
+    const KEY_MAP = { a: 'C4', w: 'C#4', s: 'D4', e: 'D#4', d: 'E4', f: 'F4', t: 'F#4', g: 'G4', y: 'G#4', h: 'A4', u: 'A#4', j: 'B4', k: 'C5' };
+    window.addEventListener('keydown', e => {
+      if (e.repeat) return;
+      if (e.code === 'Space' && session && !session.answered) {
+        e.preventDefault();
+        const q = session.questions[session.index];
+        const ms = q.play(false);
+        triggerWaveAnimation(ms);
+        return;
+      }
+      if (e.code === 'Enter' && session) {
+        if (session.answered) nextQuestionOrFinish();
+        else if (!document.getElementById('quizCheckBtn').disabled) checkCurrentAnswer();
+        return;
+      }
+      const mapped = KEY_MAP[e.key.toLowerCase()];
+      if (mapped && currentTab === 'practice' && !session) {
+        const n = NOTE_BY_ID[mapped];
+        if (n) {
+          playFreq(n.freq, 0.85, 0, 0.28);
+          document.getElementById('freePianoNoteDisplay').textContent = `${noteLabel(n)} (${n.en})`;
+        }
+      }
+    });
+
+    // Initial boot
+    renderAllViews();
+    switchTab('learn');
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
